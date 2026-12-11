@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hola hero video: scene</title>
+<!--
+  The hero phone's video, drawn frame by frame (scripts/render-hero-video.js screenshots it at 30 frames a second and
+  ffmpeg encodes it with the real greeting audio). Everything is original: our own mark, our own layout, a fictional
+  caller (Dana Lee, a 555-01xx number). window.frame(t) draws time t, in seconds; nothing here moves by itself.
+-->
+<style>
+  @font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; src: url("../public/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 300px; height: 650px; background: #111827; overflow: hidden; }
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  #screen { position: absolute; inset: 0; overflow: hidden; background: #111827; }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 0); background-size: 20px 20px; }
+  .abs { position: absolute; will-change: transform, opacity; }
+  /* status bar */
+  .status { left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 12px 24px 0 28px; font-size: 14px; font-weight: 700; z-index: 5; }
+  .notch { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: 92px; height: 26px; background: #000; border-radius: 99px; }
+  .icons { display: inline-flex; align-items: center; gap: 6px; }
+  .icons i { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+  .icons b { width: 20px; height: 10px; border: 1.5px solid #fff; border-radius: 3px; position: relative; }
+  .icons b::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; background: #fff; border-radius: 1px; }
+  /* big captions, the page's own voice */
+  .cap { left: 18px; right: 18px; top: 96px; font-weight: 800; font-size: 40px; line-height: .95; letter-spacing: -0.05em; text-transform: uppercase; }
+  .cap span { display: block; }
+  .y { color: #ffe66d; }
+  /* scene A: the incoming call */
+  .call { left: 18px; right: 18px; top: 318px; height: 270px; border-radius: 28px; background: #1f2937; border: 2px solid #000; box-shadow: 0 0 0 1px rgba(255,255,255,.06); display: flex; flex-direction: column; align-items: center; padding-top: 30px; }
+  .av-wrap { position: relative; width: 76px; height: 76px; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #ffe66d; }
+  .av { position: absolute; inset: 0; border-radius: 50%; background: #ffe66d; color: #000; border: 2px solid #000; display: grid; place-items: center; font-weight: 800; font-size: 26px; letter-spacing: -0.03em; }
+  .who { margin-top: 14px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .num { margin-top: 2px; font-size: 12px; font-weight: 600; color: #9ca3af; }
+  .btns { margin-top: auto; margin-bottom: 26px; display: flex; gap: 70px; }
+  .btn { width: 56px; height: 56px; border-radius: 50%; border: 2px solid #000; display: grid; place-items: center; }
+  .btn svg { width: 24px; height: 24px; }
+  .no { background: #ef4444; } .yes { background: #22c55e; }
+  .fwd { left: 50%; top: 270px; transform: translateX(-50%); white-space: nowrap; background: #a0e8af; color: #000; border: 2px solid #000; border-radius: 99px; padding: 7px 14px 7px 10px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 6px; box-shadow: 3px 3px 0 #000; }
+  .fwd svg { width: 16px; height: 16px; }
+  /* scene B: Hola answers */
+  .bar { left: 16px; right: 16px; top: 54px; height: 40px; border-radius: 99px; background: #1f2937; border: 1.5px solid #374151; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; font-size: 12px; font-weight: 800; }
+  .mark { width: 28px; height: 28px; flex: none; }
+  .live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: #d1d5db; font-variant-numeric: tabular-nums; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .bub { max-width: 232px; padding: 10px 13px; border-radius: 18px; border: 2px solid #000; font-size: 13px; line-height: 18px; font-weight: 600; }
+  .ai { left: 16px; background: #fff; color: #111827; border-bottom-left-radius: 5px; }
+  .them { right: 16px; background: #ffe66d; color: #000; border-bottom-right-radius: 5px; }
+  .who-l { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #9ca3af; }
+  .w { opacity: .14; transition: none; }
+  .w.on { opacity: 1; }
+  .typing { right: 16px; background: #ffe66d; border: 2px solid #000; border-radius: 18px; border-bottom-right-radius: 5px; padding: 12px 14px; display: flex; gap: 5px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #000; }
+  /* scene C: the message */
+  .note { left: 10px; right: 10px; top: 52px; border-radius: 20px; background: rgba(255,255,255,.96); color: #111827; border: 2px solid #000; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .note .mark { width: 34px; height: 34px; }
+  .note p { font-size: 12px; line-height: 16px; font-weight: 600; color: #374151; }
+  .note b { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
+  .note strong { display: block; font-size: 13px; font-weight: 800; color: #000; }
+  .msg { left: 18px; right: 18px; top: 330px; border-radius: 20px; background: #fff; color: #111827; border: 2px solid #000; box-shadow: 5px 5px 0 #ffe66d; padding: 16px; }
+  .msg .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .msg .top b { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .msg .top span { font-size: 11px; font-weight: 700; color: #6b7280; }
+  .msg .n { font-size: 11px; font-weight: 700; color: #6b7280; margin-top: 2px; }
+  .msg .t { margin-top: 10px; font-size: 14px; line-height: 20px; font-weight: 700; }
+  .msg .tags { margin-top: 12px; display: flex; gap: 6px; }
+  .tag { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; border: 1.5px solid #000; border-radius: 99px; padding: 3px 9px; }
+  .mint { background: #a0e8af; } .lav { background: #cbd5f5; }
+  .sent { left: 50%; top: 524px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #d1d5db; }
+  .sent svg { width: 16px; height: 16px; color: #a0e8af; }
+  #fade { position: absolute; inset: 0; background: #111827; pointer-events: none; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="screen">
+  <div class="dots"></div>
+  <div class="abs status"><span>9:41</span><span class="notch"></span><span class="icons"><i></i><b></b></span></div>
+
+  <!-- A: the call you can't take -->
+  <div class="abs cap" id="capA"><span id="a1">In a</span><span id="a2">meeting?</span><span id="a3" class="y">Let it ring.</span></div>
+  <div class="abs call" id="call">
+    <div class="av-wrap"><span class="ring" id="r1"></span><span class="ring" id="r2"></span><span class="av" id="av">DL</span></div>
+    <span class="who">Dana Lee</span>
+    <span class="num">mobile · (555) 010-0142</span>
+    <span class="btns">
+      <span class="btn no"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15c4.5-4 11.5-4 16 0l-2 2.5-3-1.2v-2.3a10 10 0 0 0-6 0v2.3L6 17.5z"/></svg></span>
+      <span class="btn yes" id="yes"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>
+    </span>
+  </div>
+  <div class="abs fwd" id="fwd"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h12M12 6l6 6-6 6"/></svg>Not answered · Hola’s got it</div>
+
+  <!-- B: Hola answers -->
+  <div class="abs bar" id="bar">
+    <svg class="mark" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#000"/><path d="M8.5 13.5c0-3 4.3-5 9.5-5s9.5 2 9.5 5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><rect x="6.5" y="12" width="5" height="3.6" rx="1.6" fill="#fff"/><rect x="24.5" y="12" width="5" height="3.6" rx="1.6" fill="#fff"/><path d="M10.5 17.5h15l1.8 9.5a1.5 1.5 0 0 1-1.5 1.8H10.2a1.5 1.5 0 0 1-1.5-1.8z" fill="#FFE66D"/><circle cx="15" cy="21.6" r="1.25" fill="#000"/><circle cx="21" cy="21.6" r="1.25" fill="#000"/><path d="M15.6 25.2h4.8" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span>Hola answered</span>
+    <span class="live"><i id="dot"></i><span id="clock">0:00</span></span>
+  </div>
+  <div class="abs cap" id="capB" style="top:112px"><span id="b1">Hola</span><span id="b2" class="y">picks up.</span></div>
+  <span class="abs who-l" id="lab1" style="left:18px;top:216px">Hola</span>
+  <div class="abs bub ai" id="g" style="top:232px"></div>
+  <div class="abs typing" id="typing" style="top:356px"><i></i><i></i><i></i></div>
+  <span class="abs who-l" id="lab2" style="right:18px;top:340px">Dana</span>
+  <div class="abs bub them" id="d" style="top:356px">It’s Dana. Running ten minutes late, start without me.</div>
+  <span class="abs who-l" id="lab3" style="left:18px;top:438px">Hola</span>
+  <div class="abs bub ai" id="r" style="top:454px">Got it. I’ll make sure they get that.</div>
+
+  <!-- C: the message, saved -->
+  <div class="abs note" id="note">
+    <svg class="mark" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#000"/><path d="M8.5 13.5c0-3 4.3-5 9.5-5s9.5 2 9.5 5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><rect x="6.5" y="12" width="5" height="3.6" rx="1.6" fill="#fff"/><rect x="24.5" y="12" width="5" height="3.6" rx="1.6" fill="#fff"/><path d="M10.5 17.5h15l1.8 9.5a1.5 1.5 0 0 1-1.5 1.8H10.2a1.5 1.5 0 0 1-1.5-1.8z" fill="#FFE66D"/><circle cx="15" cy="21.6" r="1.25" fill="#000"/><circle cx="21" cy="21.6" r="1.25" fill="#000"/><path d="M15.6 25.2h4.8" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <div style="flex:1"><b><span>Hola</span><span>now</span></b><strong>New message from Dana Lee</strong><p>Running ten minutes late. Start without her.</p></div>
+  </div>
+  <div class="abs cap" id="capC" style="top:150px"><span id="c1">Message</span><span id="c2" class="y">saved.</span></div>
+  <div class="abs msg" id="msg">
+    <div class="top"><b>Dana Lee</b><span>6:12 PM</span></div>
+    <div class="n">(555) 010-0142</div>
+    <div class="t">Running ten minutes late. Start without her.</div>
+    <div class="tags"><span class="tag mint">Friends</span><span class="tag lav">New</span></div>
+  </div>
+  <div class="abs sent" id="sent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>Emailed to you, too</div>
+  <div id="fade"></div>
+</div>
+<script>
+  'use strict';
+  // The greeting, word by word, timed to the real recording (public/media: personal-greeting.mp3, 5.3 s, a pause at 2.4 s).
+  const AUDIO_AT = 4.0; // where the greeting starts in the video
+  const S1 = ['Hi,', 'you’ve', 'reached', 'Sam’s', 'assistant.'];
+  const S2 = ['Who’s', 'calling,', 'and', 'what', 'would', 'you', 'like', 'me', 'to', 'pass', 'along?'];
+  const words = [];
+  const g = document.getElementById('g');
+  const add = (list, from, to) => list.forEach((w, i) => {
+    const s = document.createElement('span'); s.className = 'w'; s.textContent = w + ' ';
+    g.appendChild(s); words.push({ el: s, at: AUDIO_AT + from + (to - from) * (i / list.length) });
+  });
+  add(S1, 0.18, 2.3); add(S2, 2.63, 5.1);
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const out = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  const back = (x) => { x = clamp(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  /* An element in from t0 (rising dy px, over d s) and out from t1 (rising further), opacity with it. */
+  function show(el, t, t0, t1, { dy = 14, d = 0.45, outD = 0.35, scale = 0, spring = false } = {}) {
+    const a = spring ? back((t - t0) / d) : out((t - t0) / d);
+    const z = t1 == null ? 0 : out((t - t1) / outD);
+    const o = clamp((t - t0) / d) * (1 - z);
+    const y = (1 - a) * dy - z * 16;
+    const s = scale ? 1 - scale * (1 - a) : 1;
+    el.style.opacity = o.toFixed(3);
+    el.style.transform = `${el.dataset.base || ''} translateY(${y.toFixed(2)}px) scale(${s.toFixed(4)})`;
+  }
+  $('fwd').dataset.base = 'translateX(-50%)';
+  $('sent').dataset.base = 'translateX(-50%)';
+
+  window.DURATION = 17;
+  window.frame = function frame(t) {
+    // in from black, and back to black at the end, so the loop meets itself
+    $('fade').style.opacity = (Math.max(1 - t / 0.35, clamp((t - 16.55) / 0.45))).toFixed(3);
+    // A: 0 – 3.9
+    const A_OUT = 3.55;
+    show($('a1'), t, 0.15, A_OUT, { dy: 22 });
+    show($('a2'), t, 0.3, A_OUT, { dy: 22 });
+    show($('a3'), t, 0.55, A_OUT, { dy: 22 });
+    show($('call'), t, 0.2, A_OUT, { dy: 40, d: 0.6 });
+    // ringing: two rings, every 1.1 s, and the avatar nudges with each
+    [$('r1'), $('r2')].forEach((r, i) => {
+      const p = ((t - 0.4 - i * 0.55) % 1.1 + 1.1) % 1.1 / 1.1;
+      const on = t > 0.4 + i * 0.55 && t < 3.0;
+      r.style.opacity = on ? (0.9 * (1 - p)).toFixed(3) : '0';
+      r.style.transform = `scale(${(1 + p * 0.7).toFixed(3)})`;
+    });
+    const wig = t > 0.4 && t < 2.9 ? Math.sin(t * 38) * Math.max(0, Math.sin(((t - 0.4) % 1.1) / 1.1 * Math.PI)) * 4 : 0;
+    $('av').style.transform = `rotate(${wig.toFixed(2)}deg)`;
+    show($('fwd'), t, 2.55, A_OUT, { dy: 10, spring: true, scale: 0.15 });
+    // B: 3.7 – 11.7
+    const B_OUT = 11.45;
+    show($('bar'), t, 3.75, B_OUT, { dy: -14, d: 0.4 });
+    const secs = Math.max(0, Math.floor(t - 3.75));
+    $('clock').textContent = `0:${String(Math.min(secs, 59)).padStart(2, '0')}`;
+    $('dot').style.opacity = (0.45 + 0.55 * Math.abs(Math.cos(t * 3))).toFixed(3);
+    show($('b1'), t, 3.8, B_OUT, { dy: 22 });
+    show($('b2'), t, 3.95, B_OUT, { dy: 22 });
+    const conv = (el, t0, opts) => show(el, t, t0, B_OUT, opts);
+    conv($('lab1'), 3.95, { dy: 8 });
+    conv($('g'), 3.95, { dy: 12, spring: true, scale: 0.08 });
+    words.forEach((w) => w.el.classList.toggle('on', t >= w.at));
+    const typing = t >= 9.25 && t < 10.05;
+    conv($('typing'), 9.25, { dy: 8, d: 0.25 });
+    $('typing').style.opacity = typing ? $('typing').style.opacity : '0';
+    [...$('typing').children].forEach((dot, i) => { dot.style.transform = `translateY(${(Math.sin(t * 9 - i * 0.9) * 2.5).toFixed(2)}px)`; });
+    conv($('lab2'), 10.05, { dy: 8 });
+    conv($('d'), 10.05, { dy: 12, spring: true, scale: 0.08 });
+    conv($('lab3'), 10.9, { dy: 8 });
+    conv($('r'), 10.9, { dy: 12, spring: true, scale: 0.08 });
+    // C: 11.7 – 17
+    show($('note'), t, 11.75, 14.6, { dy: -70, d: 0.55, spring: true });
+    show($('c1'), t, 12.25, null, { dy: 22 });
+    show($('c2'), t, 12.4, null, { dy: 22 });
+    show($('msg'), t, 12.6, null, { dy: 60, d: 0.6, spring: true });
+    show($('sent'), t, 13.5, null, { dy: 10, spring: true });
+  };
+  window.frame(0);
+</script>
+</body>
+</html>

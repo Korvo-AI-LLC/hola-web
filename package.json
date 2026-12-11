@@ -1,0 +1,14 @@
+{
+  "name": "hola-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hola: the consumer site and checkout for the personal voicemail assistant Korvo Inc. runs. Static, built by build.js, served by Vercel.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "dev": "node build.js && node scripts/serve.js",
+    "video": "node scripts/render-hero-video.js"
+  }
+}
