@@ -453,7 +453,7 @@ function closing() {
       <a class="ho-badge ho-badge--white" href="${LOGIN}"><span class="ho-badge__ic">${icon('user', { cls: 'ho-i' })}</span><span><span class="ho-badge__k">Already have it?</span><span class="ho-badge__v">Open your inbox</span></span></a>
     </div>
     <p class="ho-close__row"><span>$5 a month</span><span aria-hidden="true">•</span><span>No setup fee</span><span aria-hidden="true">•</span><span>Cancel any time</span></p>
-    <p class="ho-close__who">Hola is made by Korvo Inc. Your card statement, receipts and emails say Korvo.</p>
+    <p class="ho-close__who">Hola is made by Korvo Inc. Your card statement and Stripe’s receipts say Korvo.</p>
   </div>
 </section>`;
 }
@@ -503,7 +503,9 @@ function render({ siteUrl = '' } = {}) {
   <link rel="icon" href="${FAVICON}" type="image/svg+xml" />
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/hola.css" />
+  <link rel="stylesheet" href="/css/exit-offer.css" />
   <script src="/js/hola.js" defer></script>
+  <script src="/js/exit-offer.js" data-page="home" defer></script>
 </head>
 <body class="ho">
   <a class="ho-skip" href="#main">Skip to content</a>

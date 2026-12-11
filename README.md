@@ -88,7 +88,14 @@ changed where one of the port's changes applies: fix that change in `scripts/por
 - Notifications: the service worker `/app-sw.js` (scope `/app`) shows "New message in Hola" and opens the call in `/app`.
 - Nothing sends anyone to korvo.ai's pages, except its legal pages (the Korvo Personal Assistant Terms and Privacy Policy
   apply) and the support email. Still Korvo-branded for a Hola buyer, and said so on the pages: Stripe's form and
-  receipts, and every email (welcome, password links, each caller's message).
+  receipts (the card statement). Since Dec 11 2026 the emails are Hola's (From name, words, logo, colours; one line says
+  Korvo Inc. runs it; the sending address is still korvo.ai's), and each caller's message is signed "Your Hola assistant"
+  (korvo-website-2 `lib/personalCheckout/brandMail.js`, korvo-assistants `src/signups.ts` brand).
+- **The exit offer** (`public/js/exit-offer.js`, `public/css/exit-offer.css`; owner, Dec 11 2026): a scratch card on the
+  home page and /start that reveals 7 days free; the email it asks for only fills in /start's first step, and its code
+  HOLA7 is turned into a 7-day trial by korvo.ai's checkout on Hola's site only. Opens when the pointer leaves the top of
+  the window after 5 s, or on a phone after a quick scroll up or 30 s still; once a week per browser
+  (localStorage `holaExitOffer`). Try it any time: `/?preview_popup=true`.
 
 ## The hero video
 
@@ -123,6 +130,7 @@ change a claim only with those.
 
 | Claim | Source |
 |---|---|
+| Exit offer: 7 days free, card on file, $0 today, then $5 a month, cancel before day 8 (code HOLA7) | Personal Terms §7 (2026-12-11); korvo-website-2 `lib/personalCheckout/sites.js` offer and `service.js` checkout |
 | $5 a month, no setup fee, cancel any time, works to the end of the paid month | Personal Terms; korvo-website-2 `lib/personalCheckout/plan.js` |
 | Keeps your number; forwarding codes per carrier; refund within 14 days if the carrier can't forward missed calls | korvo-website-2 `lib/personalCheckout/carriers.js`, Terms |
 | Asks who's calling, reads the message back, robocalls get a goodbye, emergencies told to call 911, says it's an AI if asked | korvo-assistants `src/signups.ts` (the template every line uses) |

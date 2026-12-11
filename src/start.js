@@ -29,8 +29,10 @@ function render({ apiBase = 'https://korvo.ai' } = {}) {
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/hola.css" />
   <link rel="stylesheet" href="/css/start.css" />
+  <link rel="stylesheet" href="/css/exit-offer.css" />
   <script src="/js/push.js" defer></script>
   <script src="/js/start.js" defer></script>
+  <script src="/js/exit-offer.js" data-page="start" defer></script>
 </head>
 <body class="ho hs">
   <a class="ho-skip" href="#pc-main">Skip to the form</a>
