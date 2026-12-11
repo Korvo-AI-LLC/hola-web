@@ -1,7 +1,8 @@
 'use strict';
 /*
- * Hola's checkout and account page, /start (built to dist/start/index.html by build.js). The frame only: every step
- * inside it is drawn by public/js/start.js, which calls korvo.ai's API (apiBase). Same look as the home page
+ * Hola's sign-up, checkout and phone setup, /start (built to dist/start/index.html by build.js): korvo.ai/voicemail in
+ * Hola's look. The frame only: every step inside it is drawn by public/js/start.js (generated from korvo.ai's by
+ * scripts/port-app.js), which calls korvo.ai's API (apiBase); notifications by public/js/push.js. Same look as the home page
  * (public/css/hola.css for the shared pieces, public/css/start.css for the steps).
  *
  * Not indexed, never cached by a shared cache (vercel.json), no referrer sent: it carries a sign-in and a payment form.
@@ -22,9 +23,13 @@ function render({ apiBase = 'https://korvo.ai' } = {}) {
   <meta name="hola-api" content="${esc(apiBase)}" />
   <meta name="theme-color" content="#ffffff" />
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/app.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="Hola" />
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/hola.css" />
   <link rel="stylesheet" href="/css/start.css" />
+  <script src="/js/push.js" defer></script>
   <script src="/js/start.js" defer></script>
 </head>
 <body class="ho hs">
@@ -35,7 +40,7 @@ function render({ apiBase = 'https://korvo.ai' } = {}) {
   </header>
   <div class="hs-page ho-dots">
     <main class="hs-main">
-      <nav class="hs-steps" aria-label="Setup steps" hidden><ol id="pc-steps"></ol></nav>
+      <nav class="hs-steps kv-steps" aria-label="Setup steps" hidden><ol id="pc-steps"></ol></nav>
       <div class="hs-stage" id="pc-main" tabindex="-1">
         <div class="pc-loading" role="status"><span class="kv-spin" aria-hidden="true"></span><span class="kv-sr">Loading</span></div>
       </div>

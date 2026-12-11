@@ -8,7 +8,7 @@ const path = require('path');
 const DIST = path.join(__dirname, '..', 'dist');
 const PORT = Number(process.argv[2] || process.env.PORT || 4400);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
-  '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain', '.xml': 'application/xml' };
+  '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain', '.xml': 'application/xml', '.webmanifest': 'application/manifest+json' };
 http.createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const tries = [url, `${url}.html`, path.join(url, 'index.html')].map((u) => path.join(DIST, path.normalize(u)));

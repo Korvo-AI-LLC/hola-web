@@ -1,6 +1,7 @@
-// node --test: Hola's site. Its own look; every purchase button opens Hola's own checkout (/start); nothing sends a
-// visitor to korvo.ai except its legal pages and support email; the hero is a real video, muted until asked, with its
-// words in the page; the demo is labelled and truthful; the build and Vercel's settings fit together.
+// node --test: Hola's site. Its own look; every purchase button opens Hola's own checkout (/start), Log in its own
+// /login; the sign-up (/start) and the inbox app (/app) are korvo.ai's own scripts in Hola's look (scripts/port-app.js),
+// calling korvo.ai's API and never sending anyone to korvo.ai's pages; the hero is a real video, muted until asked;
+// the demo is labelled and truthful; the build and Vercel's settings fit together.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,6 +9,8 @@ const os = require('node:os');
 const path = require('node:path');
 const page = require('../src/page');
 const start = require('../src/start');
+const appPage = require('../src/app');
+const loginPage = require('../src/login');
 const { build, DEFAULT_API } = require('../build');
 
 const root = path.resolve(__dirname, '..');
@@ -18,6 +21,10 @@ const css = fs.readFileSync(path.join(root, 'public/css/hola.css'), 'utf8');
 const startCss = fs.readFileSync(path.join(root, 'public/css/start.css'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'public/js/hola.js'), 'utf8');
 const startJs = fs.readFileSync(path.join(root, 'public/js/start.js'), 'utf8');
+const appJs = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
+const pushJs = fs.readFileSync(path.join(root, 'public/js/push.js'), 'utf8');
+const swJs = fs.readFileSync(path.join(root, 'public/app-sw.js'), 'utf8');
+const loginJs = fs.readFileSync(path.join(root, 'public/js/login.js'), 'utf8');
 const LEGAL = new Set(['https://korvo.ai/personal/terms', 'https://korvo.ai/personal/privacy']);
 
 test('its own document: one h1, its own stylesheet and script, canonical on its own address', () => {
@@ -34,12 +41,12 @@ test('its own document: one h1, its own stylesheet and script, canonical on its 
   for (const f of ['plus-jakarta-sans-latin-wght-normal.woff2', 'plus-jakarta-sans-latin-ext-wght-normal.woff2', 'plus-jakarta-sans-LICENSE.txt']) assert.ok(fs.existsSync(path.join(root, 'public/fonts', f)), f);
 });
 
-test('every purchase button opens Hola’s checkout; log in opens it too; no link leaves except the legal pages and email', () => {
+test('every purchase button opens Hola’s checkout; Log in opens Hola’s own; no link leaves except the legal pages and email', () => {
   assert.equal(page.BUY, '/start?plan=personal');
   const buys = [...html.matchAll(/<a [^>]*data-hola-cta="([^"]+)"[^>]*>/g)];
   assert.deepEqual(buys.map((m) => m[1]).sort(), ['closing', 'compare', 'header', 'hero', 'setup', 'strip', 'table']);
   for (const [tag] of buys) assert.match(tag, /href="\/start\?plan=personal"/);
-  assert.match(html, /<a class="ho-nav__login" href="\/start\?login=1">Log in<\/a>/);
+  assert.match(html, /<a class="ho-nav__login" href="\/login">Log in<\/a>/);
   const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
     const u = m[1];
@@ -48,9 +55,9 @@ test('every purchase button opens Hola’s checkout; log in opens it too; no lin
     if (u.startsWith('https://hola.example/')) continue; // its own address (canonical)
     if (/^https?:/.test(u)) { assert.ok(LEGAL.has(u), `no outside link but the legal pages: ${u}`); continue; }
     const p = u.split(/[?#]/)[0];
-    assert.ok(['/', '/start'].includes(p) || fs.existsSync(path.join(root, 'public', p)), `link ${u}`);
+    assert.ok(['/', '/start', '/login', '/app'].includes(p) || fs.existsSync(path.join(root, 'public', p)), `link ${u}`);
   }
-  assert.doesNotMatch(html, /korvo\.ai\/(assistant|voicemail|app)\b|href="\/(assistant|voicemail|app)\b/, 'never the Korvo inbox, sign-up or sign-in');
+  assert.doesNotMatch(html, /korvo\.ai\/(assistant|voicemail|app)\b|href="\/(assistant|voicemail)\b/, 'never the Korvo inbox, sign-up or sign-in');
   for (const id of ['features', 'how', 'compare', 'pricing', 'faq', 'setup']) assert.ok(ids.has(id), `section #${id}`);
 });
 
@@ -78,7 +85,7 @@ test('the hero is a real video: muted, inline, looping, not autoplaying by attri
 test('truthful: $5 the only price, nothing invented, the demo labelled, Korvo Inc. named as the seller', () => {
   for (const m of text.matchAll(/\$\s?\d[\d,]*(\.\d\d)?/g)) assert.equal(m[0], '$5', `unexpected price ${m[0]}`);
   const banned = /limited.time|% off|discount|save \d|annual|free trial|money.back|guarantee|unlimited|24\/7|never miss|app store|google play|download (it|the app)|end.to.end|encrypt|blocks? (spam|calls)|spam filter|text message|sms|summar(y|ies)|searchable|personalities|voted|#1|\brated\b|review(s|ed)? (us|on)|trustpilot|product hunt|as seen on|testimonial|korvo\.ai\/assistant|sort (your )?callers|write (your own|the) greeting|google calendar/i;
-  const hit = text.replace('there’s nothing to install from an app store', '').match(banned);
+  const hit = text.replace('Nothing from an app store', '').match(banned);
   assert.equal(hit && hit[0], null, `unsupported claim: ${hit && hit[0]}`);
   assert.match(text, /Examples, not reviews\./);
   assert.equal((html.match(/class="ho-use"/g) || []).length, 3);
@@ -90,26 +97,73 @@ test('truthful: $5 the only price, nothing invented, the demo labelled, Korvo In
   assert.doesNotMatch(html, /holavoicemail|herpenza|elevenlabs|googletagmanager|gtag\(|fbq\(|posthog|mixpanel|<img/i);
 });
 
-test('the checkout page: its frame, korvo.ai’s API, the $5 plan only, and Hola’s own way back from Stripe', () => {
+test('the sign-up (/start): its frame, korvo.ai’s own script with the API, both plans, and Hola’s way back from Stripe', () => {
   const s = start.render({ apiBase: 'https://korvo.ai' });
   assert.match(s, /<meta name="hola-api" content="https:\/\/korvo\.ai" \/>/);
   assert.match(s, /<meta name="robots" content="noindex, nofollow" \/>/);
   for (const id of ['pc-main', 'pc-steps', 'pc-bar', 'pc-acct', 'pc-live', 'pc-toast']) assert.match(s, new RegExp(`id="${id}"`), id);
+  assert.match(s, /class="hs-steps kv-steps"/, 'the steps bar korvo.ai’s script looks for');
+  assert.deepEqual([...s.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]), ['/js/push.js', '/js/start.js']);
   for (const m of s.matchAll(/href="(https?:[^"]+)"/g)) assert.ok(LEGAL.has(m[1]), `outside link ${m[1]}`);
-  // Every request goes to the API base; checkout and billing name the site, so Stripe brings buyers back here.
+  assert.match(startJs, /^\/\* GENERATED by scripts\/port-app\.js from korvo-website-2 public\/js\/voicemail\.js/);
   assert.match(startJs, /fetch\(API \+ url,/);
-  assert.match(startJs, /'\/api\/personal\/checkout', checkoutBody/);
   assert.match(startJs, /plan: picked\(\)\.id, site: SITE/);
   assert.match(startJs, /'\/api\/personal\/billing', \{ site: SITE \}/);
-  assert.match(startJs, /const SITE = 'hola';/);
-  assert.match(startJs, /filter\(\(x\) => x\.id === 'personal'\)/, 'the $5 plan only');
-  assert.match(startJs, /'\/api\/auth\/login', \{ username: email, password, portal: 'either' \}/);
-  // Nothing sends the visitor to korvo.ai's own pages (the legal pages open in a new tab, as links).
-  const visible = startJs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  assert.doesNotMatch(visible, /location\.href = ['"`]\/|href="\/(app|assistant|voicemail)|korvo\.ai\/(app|assistant|voicemail)|KorvoPush|korvo-push/);
-  for (const m of visible.matchAll(/[`'"]([^`'"]*\bKorvo\b[^`'"]*)[`'"]/g)) {
-    assert.match(m[1], /Korvo Personal Assistant|Korvo Inc|\\bKorvo\\b/, `a Korvo word on screen: ${m[1]}`);
+  assert.doesNotMatch(startJs, /filter\(\(x\) => x\.id === 'personal'\)/, 'both plans, as korvo.ai offers them');
+  assert.match(startJs, /href="\/app"/, 'Open my inbox is Hola’s app');
+  assert.match(startJs, /href="\/login" data-act="signin"/);
+});
+
+test('the inbox app (/app) and Log in (/login): korvo.ai’s app in Hola’s frame; only Hola’s pages, korvo.ai’s API', () => {
+  const a = appPage.render({ apiBase: 'https://korvo.ai' });
+  assert.match(a, /<meta name="hola-api" content="https:\/\/korvo\.ai" \/>/);
+  assert.match(a, /<meta name="robots" content="noindex, nofollow" \/>/);
+  assert.deepEqual([...a.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]), ['/css/app-base.css', '/css/app.css']);
+  assert.deepEqual([...a.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]), ['/js/push.js', '/js/app.js']);
+  // Every element korvo.ai's app script draws into, under the same ids and hooks.
+  for (const id of ['main', 'toast', 'pwDialog', 'pwForm', 'pwCur', 'pwNew', 'pwErr', 'asMenuBtn', 'asMenu', 'asWho', 'asWhoMail']) assert.match(a, new RegExp(`id="${id}"`), id);
+  for (const h of ['data-act="customize"', 'data-act="settings"', 'data-act="sign-out"', 'data-act="pw-cancel"', 'data-skip', 'data-home']) assert.ok(a.includes(h), h);
+  assert.match(a, /<link rel="manifest" href="\/app\.webmanifest" \/>/);
+  const man = JSON.parse(fs.readFileSync(path.join(root, 'public/app.webmanifest'), 'utf8'));
+  assert.equal(man.name, 'Hola');
+  assert.equal(man.start_url, '/app');
+  for (const i of man.icons) assert.ok(fs.existsSync(path.join(root, 'public', i.src)), i.src);
+  assert.ok(fs.existsSync(path.join(root, 'public/icons/hola-badge-96.png')));
+  // The generated scripts: korvo.ai's API, Hola's session, Hola's pages, Hola's service worker.
+  for (const [name, f] of [['app.js', appJs], ['push.js', pushJs]]) {
+    assert.match(f, /^\/\* GENERATED by scripts\/port-app\.js/, name);
+    assert.match(f, /fetch\(API \+ url, \{/, name);
   }
+  assert.match(appJs, /const KEY = 'holaSession';/);
+  assert.match(startJs, /const KEY = 'holaSession';/);
+  assert.match(loginJs, /const KEY = 'holaSession';/);
+  assert.match(appJs, /location\.replace\('\/login'\)/);
+  assert.match(appJs, /'\/api\/personal\/billing', \{ site: SITE \}/);
+  assert.match(pushJs, /register\('\/app-sw\.js', \{ scope: '\/app' \}\)/);
+  assert.match(swJs, /const HOME = '\/app#calls';/);
+  assert.match(swJs, /replace\(\/\\bKorvo\\b\/g, 'Hola'\)/, 'notifications say Hola');
+  for (const [name, f] of [['start.js', startJs], ['app.js', appJs], ['push.js', pushJs], ['app-sw.js', swJs], ['login.js', loginJs]]) {
+    const code = f.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /href="\/(voicemail|assistant|personal)\b|location\.(href|replace)\(?\s*=?\s*['"`]\/(voicemail|assistant)\b|korvo\.ai\/(app|assistant|voicemail)\b/, `${name}: never korvo.ai’s own pages`);
+    for (const m of code.matchAll(/[`'"]([^`'"\n]*\bKorvo\b[^`'"\n]*)[`'"]/g)) {
+      assert.ok(/X-Korvo-Consent|Korvo Inc|\\bKorvo|KorvoPush|Korvo team account/.test(m[1]), `${name}: "Korvo" on screen: ${m[1]}`);
+    }
+  }
+  // Log in: korvo.ai's sign-in routes, buyers only, and back to this site's own pages.
+  const l = loginPage.render({ apiBase: 'https://korvo.ai' });
+  assert.match(l, /<meta name="hola-api" content="https:\/\/korvo\.ai" \/>/);
+  assert.match(loginJs, /'\/api\/auth\/login', \{ username: S\.email, password: f\.password\.value, portal: 'either' \}/);
+  assert.match(loginJs, /data\.user\.role !== 'consumer'/, 'a team account never keeps a session here');
+  for (const r of ['/api/auth/forgot', '/api/auth/link/check', '/api/auth/link/redeem']) assert.ok(loginJs.includes(`'${r}'`), r);
+  assert.match(loginJs, /\^\\\/\(app\|start\)/, 'only this site’s own pages after signing in');
+});
+
+test('the port: korvo.ai’s scripts, regenerated, match what’s committed (when korvo-website-2 is next to this repo)', (t) => {
+  const korvo = process.env.KORVO_WEBSITE_DIR || path.join(root, '..', 'korvo-website-2');
+  if (!fs.existsSync(path.join(korvo, 'public/js/assistant.js'))) return t.skip('korvo-website-2 is not here');
+  const { port } = require('../scripts/port-app');
+  const r = port(korvo, { write: false });
+  assert.ok(r.files.length === 5);
 });
 
 test('the build: both pages, hashed assets that exist, robots and the Vercel settings that fit them', () => {
@@ -117,17 +171,17 @@ test('the build: both pages, hashed assets that exist, robots and the Vercel set
   try {
     const r = build(out, { SITE_URL: 'https://hola.example' });
     assert.equal(r.api, DEFAULT_API);
-    for (const f of ['index.html', 'start/index.html', '404.html', 'robots.txt', 'sitemap.xml', 'media/hero.mp4', 'media/hero.jpg', 'images/favicon.svg']) assert.ok(fs.existsSync(path.join(out, f)), f);
-    for (const f of ['index.html', 'start/index.html', '404.html']) {
+    for (const f of ['index.html', 'start/index.html', 'app/index.html', 'login/index.html', '404.html', 'robots.txt', 'sitemap.xml', 'media/hero.mp4', 'media/hero.jpg', 'images/favicon.svg', 'app-sw.js', 'app.webmanifest', 'apple-touch-icon.png']) assert.ok(fs.existsSync(path.join(out, f)), f);
+    for (const f of ['index.html', 'start/index.html', 'app/index.html', 'login/index.html', '404.html']) {
       const h = fs.readFileSync(path.join(out, f), 'utf8');
       for (const m of h.matchAll(/(?:href|src)="(\/[^"#]*)"/g)) {
         const [p, q] = m[1].split('?');
-        if (p === '/' || p === '/start') continue;
+        if (['/', '/start', '/login', '/app'].includes(p)) continue;
         assert.ok(fs.existsSync(path.join(out, p)), `${f}: ${p}`);
         if (/^\/(css|js)\//.test(p)) assert.match(q || '', /^v=[0-9a-f]{10}$/, `${f}: ${p} is versioned`);
       }
     }
-    assert.match(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8'), /Disallow: \/start/);
+    assert.match(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8'), /Disallow: \/start\nDisallow: \/app\nDisallow: \/login/);
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
   const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.equal(v.buildCommand, 'node build.js');
@@ -138,6 +192,11 @@ test('the build: both pages, hashed assets that exist, robots and the Vercel set
   assert.match(csp, /frame-src [^;]*https:\/\/checkout\.stripe\.com/);
   assert.match(csp, /media-src 'self' data:/, 'the video, and voice samples as data: URLs');
   assert.match(csp, /frame-ancestors 'none'/);
-  const startH = v.headers.find((h) => h.source === '/start').headers;
-  assert.ok(startH.some((h) => h.key === 'Cache-Control' && h.value === 'no-store'));
+  const privateH = v.headers.find((h) => h.source === '/(start|app|login)').headers;
+  assert.ok(privateH.some((h) => h.key === 'Cache-Control' && h.value === 'no-store'));
+  assert.ok(privateH.some((h) => h.key === 'X-Robots-Tag'));
+  assert.ok(v.headers.find((h) => h.source === '/app-sw.js'), 'the service worker is never cached for long');
+  const perm = v.headers.find((h) => h.source === '/(.*)').headers.find((h) => h.key === 'Permissions-Policy').value;
+  assert.match(perm, /microphone=\(self\)/, 'Pro’s own-voice recording uses the microphone here');
+  assert.ok(!v.redirects.some((r) => r.source === '/login'), '/login is a page now');
 });

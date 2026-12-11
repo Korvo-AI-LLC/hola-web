@@ -10,8 +10,8 @@
  * and video. README.md has what was measured on the reference, what each claim rests on, and what was substituted.
  *
  * Every purchase button opens this site's own checkout, /start (src/start.js, public/js/start.js), which calls
- * korvo.ai's API from the browser. "Log in" opens the same page: once signed in it is the buyer's account (their
- * number, forwarding, voice, billing). Nothing here links to korvo.ai except its legal pages (the Korvo Personal
+ * korvo.ai's API from the browser. "Log in" (/login) opens the Hola app (/app): korvo.ai's own inbox app in Hola's
+ * look (calls, Customize, Settings, billing). Nothing here links to korvo.ai except its legal pages (the Korvo Personal
  * Assistant Terms and Privacy Policy, which apply) and its support email. Every fact on the page is checked against
  * those Terms, the Privacy Policy and the assistants' code: change a claim only with those.
  */
@@ -20,7 +20,7 @@ const { icon, mark } = require('./icons');
 const PATH = '/';
 const ACCOUNT = '/start';
 const BUY = `${ACCOUNT}?plan=personal`;
-const LOGIN = `${ACCOUNT}?login=1`;
+const LOGIN = '/login';
 const SUPPORT_EMAIL = 'hello@korvo.ai';
 const SUPPORT = `mailto:${SUPPORT_EMAIL}`;
 // The Korvo Personal Assistant Terms and Privacy Policy apply to Hola: they are Korvo Inc.'s, kept on korvo.ai only.
@@ -166,14 +166,14 @@ const STEPS = [
   { key: 'ask', ic: 'chat', c: 'blue', eyebrow: 'Asks the questions', title: 'Gets the who and the why',
     body: 'It asks who’s calling and what they need, then reads the message back so nothing gets garbled.',
     sr: 'Example conversation: Hola gives the greeting, Dana says she’s running ten minutes late, and Hola reads the message back before saving it.' },
-  { key: 'inbox', ic: 'mail', c: 'yellow', eyebrow: 'Sends the message', title: 'Waiting in your email',
-    body: 'Name, number and what they said, emailed to you within a minute or so of the call.',
+  { key: 'inbox', ic: 'mail', c: 'yellow', eyebrow: 'Sends the message', title: 'Waiting for you',
+    body: 'Name, number and what they said, in your Hola inbox and your email within a minute or so of the call.',
     sr: 'Example email inbox with two fictional messages from Hola: Dana Lee, running ten minutes late; Marcus, asking whether the couch is still for sale.' },
   { key: 'screen', ic: 'shield', c: 'pink', eyebrow: 'Screens callers', title: 'Robocalls don’t get far',
     body: 'Recorded sales calls get a short goodbye. If a caller says it’s an emergency, Hola tells them to hang up and call 911.',
     sr: 'Example: a recorded sales call is hung up on, and a caller who says it’s an emergency is told to hang up and call 911.' },
   { key: 'settings', ic: 'sliders', c: 'lav', eyebrow: 'Your settings', title: 'Sounds the way you like',
-    body: 'Pick one of four voices, and hear each one first. From your account, any time.',
+    body: 'Pick one of four voices, and hear each one first. In the Hola app, any time.',
     sr: 'Example voice picker: four voices (Derek, Reed, Cindy, Whitney), each with a play button. A demonstration only; nothing here changes an account.' },
 ];
 
@@ -287,7 +287,7 @@ function compare() {
 const FEATURES = [
   ['mic', 'mint', 'Answers like a polite person', 'It talks with callers in a natural voice, says it’s your assistant, and asks why they called. If someone asks whether it’s an AI, it says so.'],
   ['shield', 'pink', 'Hangs up on robocalls', 'Recorded sales calls get a short goodbye. Real people get asked for a message, and emergencies are told to call 911.'],
-  ['note', 'blue', 'Messages you can skim', 'Each message is emailed to you with the caller’s name, number and what they said.'],
+  ['note', 'blue', 'Messages you can skim', 'Each message shows up in your Hola inbox and your email, with the caller’s name, number and what they said.'],
   ['speaker', 'yellow', 'Your greeting, your pick of voice', 'Choose one of four voices and how fast it talks, and write what it says when it answers.'],
   ['phone', 'gray', 'Keeps your number', 'Nothing to switch or port. Your phone forwards the calls you miss to Hola with a short code from your phone company.'],
 ];
@@ -367,8 +367,8 @@ const SETUP = [
   ['card', 'yellow', 'Subscribe', 'Step 2 · $5 a month', 'Your first name and email, then $5 by card. Your line is set up while you do it.', BUY],
   ['forward', 'blue', 'Turn on forwarding', 'Step 3 · Guided', 'After checkout we show the code for your phone company. Dial it once, so the calls you miss go to Hola.', null],
   ['phone', 'pink', 'Make a test call', 'Step 4 · Check it', 'Call yourself from another phone and let it ring. Setup says verified once a call reaches Hola.', null],
-  ['mail', 'lav', 'Read your messages', 'Step 5 · Email', 'Every message lands in your email, with the caller’s name, number and what they said.', null],
-  ['sliders', 'mint', 'Make it yours', 'Step 6 · Your account', 'Pick your assistant’s voice from your account here. Whenever you get around to it.', LOGIN],
+  ['mail', 'lav', 'Read your messages', 'Step 5 · Inbox', 'Every message lands in your Hola inbox and your email, with the caller’s name, number and what they said.', null],
+  ['sliders', 'mint', 'Make it yours', 'Step 6 · The Hola app', 'Pick your assistant’s voice, speed and greeting in the Hola app. Whenever you get around to it.', LOGIN],
 ];
 function setup() {
   const card = ([ic, c, t, k, d, href]) => {
@@ -390,7 +390,7 @@ function setup() {
     <div class="ho-setup__grid">
       ${SETUP.map(card).join('\n      ')}
     </div>
-    <p class="ho-setup__foot"><span>Already set up? Your line, forwarding and voice are in your account.</span><a class="ho-btn ho-btn--white ho-btn--sm" href="${LOGIN}">${icon('user', { cls: 'ho-i ho-i--sm' })}Open my account</a></p>
+    <p class="ho-setup__foot"><span>Already set up? Your calls, voice and settings are in the Hola app.</span><a class="ho-btn ho-btn--white ho-btn--sm" href="${LOGIN}">${icon('user', { cls: 'ho-i ho-i--sm' })}Open my inbox</a></p>
   </div>
 </section>`;
 }
@@ -404,15 +404,15 @@ const FAQ_GENERAL = [
   ['How does forwarding setup work?',
     'After checkout we show you Hola’s number and the forwarding code for your phone company. Dial it once, then call yourself from another phone to check it works. If your phone company can’t forward only the calls you miss, tell us within 14 days of your first payment and we refund it.'],
   ['Where do I find messages?',
-    'In your email. Each one has the caller’s name, number and message, and arrives as soon as the call ends.'],
+    'In the Hola app’s inbox, and in your email. Each one has the caller’s name, number and message, and arrives as soon as the call ends.'],
   ['Is there an app to download?',
-    'No. Hola works through your phone’s own call forwarding, so there’s nothing to install from an app store. Your messages come to your email, and your account (your Hola number, forwarding and voice) is on this site under Log in.'],
+    'Nothing from an app store. Hola works through your phone’s own call forwarding. The Hola app is on this site (Log in): your calls, your assistant’s voice and greeting, and settings. Add it to your Home Screen to get a notification for each new message.'],
 ];
 const FAQ_PRICING = [
   ['What does the $5/month plan include?',
-    'The assistant and its own number, answering the calls your phone forwards, every message emailed to you, and a choice of four voices. $5 a month, charged when you subscribe and then monthly. No setup fee.'],
+    'The assistant and its own number, answering the calls your phone forwards, every message in your Hola inbox and emailed to you, and a choice of four voices. $5 a month, charged when you subscribe and then monthly. No setup fee.'],
   ['How do I cancel, and what about my data?',
-    'Cancel any time from your account (Log in, then Manage billing), or email hello@korvo.ai. It keeps working to the end of the month you paid for. Your messages are kept while your account is open; to get a copy of your information, correct it, delete it or close your account, email hello@korvo.ai. Closing your account deletes your account, settings and messages within 30 days, apart from billing records the law requires us to keep.'],
+    'Cancel any time in the Hola app (Settings, then Manage billing), or email hello@korvo.ai. It keeps working to the end of the month you paid for. Your messages are kept while your account is open; to get a copy of your information, correct it, delete it or close your account, email hello@korvo.ai. Closing your account deletes your account, settings and messages within 30 days, apart from billing records the law requires us to keep.'],
 ];
 function faq() {
   const q = ([qq, a], i, grp) => `<details class="ho-q">
@@ -450,7 +450,7 @@ function closing() {
     <p class="ho-close__p">Hola is $5 a month, charged when you subscribe and then monthly. Keep your number. Cancel any time.</p>
     <div class="ho-close__go" data-hola-close-cta>
       ${buy(`<span class="ho-badge__ic">${icon('phone', { cls: 'ho-i' })}</span><span><span class="ho-badge__k">$5 a month</span><span class="ho-badge__v">Get Hola</span></span>`, 'closing', 'ho-badge ho-badge--black')}
-      <a class="ho-badge ho-badge--white" href="${LOGIN}"><span class="ho-badge__ic">${icon('user', { cls: 'ho-i' })}</span><span><span class="ho-badge__k">Already have it?</span><span class="ho-badge__v">Open your account</span></span></a>
+      <a class="ho-badge ho-badge--white" href="${LOGIN}"><span class="ho-badge__ic">${icon('user', { cls: 'ho-i' })}</span><span><span class="ho-badge__k">Already have it?</span><span class="ho-badge__v">Open your inbox</span></span></a>
     </div>
     <p class="ho-close__row"><span>$5 a month</span><span aria-hidden="true">•</span><span>No setup fee</span><span aria-hidden="true">•</span><span>Cancel any time</span></p>
     <p class="ho-close__who">Hola is made by Korvo Inc. Your card statement, receipts and emails say Korvo.</p>

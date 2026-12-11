@@ -3,7 +3,9 @@
 /**
  * Builds the site into dist/ (Vercel runs this: vercel.json buildCommand; outputDirectory dist).
  *   dist/index.html          the home page (src/page.js)
- *   dist/start/index.html    the checkout and account page (src/start.js; public/js/start.js draws the steps)
+ *   dist/start/index.html    sign-up, checkout and phone setup (src/start.js; public/js/start.js, generated from korvo.ai's)
+ *   dist/app/index.html      the inbox app (src/app.js; public/js/app.js, generated from korvo.ai's: scripts/port-app.js)
+ *   dist/login/index.html    Log in, Forgot your password, the emailed password link (src/login.js; public/js/login.js)
  *   dist/404.html, robots.txt, sitemap.xml (when the address is known), and everything in public/ as it is.
  * Each /css and /js link gets ?v=<hash of the file>, so a new version is fetched the moment it's deployed.
  *
@@ -75,8 +77,12 @@ function build(outDir = path.join(ROOT, 'dist'), env = process.env) {
   fs.writeFileSync(path.join(outDir, 'index.html'), finish(page.render({ siteUrl: site }), publicDir));
   fs.mkdirSync(path.join(outDir, 'start'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'start', 'index.html'), finish(start.render({ apiBase: api }), publicDir));
+  for (const name of ['app', 'login']) {
+    fs.mkdirSync(path.join(outDir, name), { recursive: true });
+    fs.writeFileSync(path.join(outDir, name, 'index.html'), finish(require(`./src/${name}`).render({ apiBase: api }), publicDir));
+  }
   fs.writeFileSync(path.join(outDir, '404.html'), finish(notFound(), publicDir));
-  fs.writeFileSync(path.join(outDir, 'robots.txt'), `User-agent: *\nDisallow: /start\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}`);
+  fs.writeFileSync(path.join(outDir, 'robots.txt'), `User-agent: *\nDisallow: /start\nDisallow: /app\nDisallow: /login\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}`);
   if (site) {
     fs.writeFileSync(path.join(outDir, 'sitemap.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site}/</loc></url></urlset>\n`);
