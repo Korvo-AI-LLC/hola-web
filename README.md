@@ -126,5 +126,10 @@ guide; app-store badges → "Get Hola" and "Open your account"; the showcase has
   `site: hola`) → Done → log out → log in (`portal: either`); never navigated off the site; no page errors; no sideways
   scroll at 390. Home page: the video plays muted, the sound button unmutes at the greeting, pause works, reduced motion
   keeps the poster, the 7 buy buttons open `/start`, the only outside links are the legal pages.
-- Not checked: Stripe's real form on the Hola domain, a real purchase, Safari on an iPhone, the real korvo.ai answering
-  the Hola domain (needs `HOLA_SITE_URL` on Railway and the site deployed).
+- **Live Dec 11 2026** at https://hola-web-rho.vercel.app (no domain yet). korvo.ai `main` 3c240cc with Railway
+  `HOLA_SITE_URL=https://hola-web-rho.vercel.app`; korvo.ai/hola redirects here. Checked live in Chromium: `/start`
+  loads the $5 plan from korvo.ai (no Pro), a made-up log-in reaches korvo.ai and shows "That email and password don't
+  match.", the page stays on this site; korvo.ai answers this origin's preflight and refuses another origin's.
+- Not checked: the details step (it creates an account and buys a real number at once), Stripe's real form on this
+  site, a real purchase, Safari on an iPhone. **When the Hola domain is connected**, add it to `HOLA_SITE_URL`
+  (comma-separated, keep the vercel.app address until the domain works).
